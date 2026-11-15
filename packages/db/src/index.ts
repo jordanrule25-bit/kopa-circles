@@ -16,8 +16,15 @@ export * from "./rail";
  * before a function is suspended. Migrations use DATABASE_URL_UNPOOLED.
  */
 function createClient() {
+  // On the demo deployment, prefer DEMO_DATABASE_URL so we can point a Vercel
+  // preview at a seeded Neon branch without clashing with the production
+  // DATABASE_URL on the same project. Everywhere else, use DATABASE_URL.
+  const rawUrl =
+    process.env.DEMO_MODE === "1" && process.env.DEMO_DATABASE_URL
+      ? process.env.DEMO_DATABASE_URL
+      : process.env.DATABASE_URL;
   // Keep full certificate checks explicit: pg v9 will weaken plain "require".
-  const connectionString = process.env.DATABASE_URL?.replace("sslmode=require", "sslmode=verify-full");
+  const connectionString = rawUrl?.replace("sslmode=require", "sslmode=verify-full");
   const pool = new Pool({ connectionString, max: 5 });
   attachDatabasePool(pool);
   return new PrismaClient({ adapter: new PrismaPg(pool) });
